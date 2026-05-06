@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#0f1923" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="EnglishGo" />
+  <link rel="manifest" href="manifest.json" />
+  <title>EnglishGo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:#0f1923;--surface:#162030;--card:#1d2d40;
+      --accent:#00e5ff;--accent2:#ff6b35;--accent3:#a8ff78;--accent4:#ffd166;--accent5:#c77dff;
+      --text:#e8f0fe;--muted:#7a8fa6;--border:rgba(0,229,255,0.13);--radius:20px;--shadow:0 8px 32px rgba(0,0,0,0.4);
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+    body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 10% 0%,rgba(0,229,255,0.07) 0%,transparent 60%),radial-gradient(ellipse 60% 40% at 90% 100%,rgba(255,107,53,0.06) 0%,transparent 60%);pointer-events:none;z-index:0;}
+    .app{position:relative;z-index:1;max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+    header{padding:18px 20px 0;display:flex;align-items:center;justify-content:space-between;}
+    .logo{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;background:linear-gradient(90deg,var(--accent),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+    .score-badge{background:var(--card);border:1px solid var(--border);border-radius:50px;padding:5px 13px;font-size:.78rem;color:var(--accent);font-weight:500;}
+    .screen{display:none;flex-direction:column;flex:1;padding:16px 20px 24px;animation:fadeIn .25s ease;}
+    .screen.active{display:flex;}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    .home-title{font-family:'Syne',sans-serif;font-size:1.7rem;font-weight:800;line-height:1.15;margin:20px 0 4px;}
+    .home-title span{color:var(--accent);}
+    .home-sub{color:var(--muted);font-size:.85rem;margin-bottom:18px;}
+    .streak-row{display:flex;gap:8px;margin-bottom:18px;}
+    .streak-chip{flex:1;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 8px;text-align:center;}
+    .streak-chip .sc-val{font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem;color:var(--accent);}
+    .streak-chip .sc-lbl{font-size:.65rem;color:var(--muted);margin-top:2px;}
+    .cat-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px;scrollbar-width:none;}
+    .cat-tabs::-webkit-scrollbar{display:none;}
+    .cat-tab{padding:7px 14px;border-radius:50px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-size:.78rem;font-weight:500;cursor:pointer;white-space:nowrap;transition:all .2s;flex-shrink:0;}
+    .cat-tab.active{background:var(--accent);color:#0f1923;border-color:var(--accent);font-weight:700;}
+    .search-wrap{position:relative;margin-bottom:12px;}
+    .search-input{width:100%;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:11px 16px 11px 38px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.88rem;outline:none;}
+    .search-input::placeholder{color:var(--muted);}
+    .search-input:focus{border-color:rgba(0,229,255,.35);}
+    .search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.9rem;}
+    .section-list{display:flex;flex-direction:column;gap:10px;overflow-y:auto;flex:1;}
+    .section-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px 16px;cursor:pointer;display:flex;align-items:center;gap:14px;transition:transform .15s,border-color .2s;position:relative;overflow:hidden;}
+    .section-card::before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,var(--c1,#00e5ff),transparent 50%);opacity:.06;}
+    .section-card:active{transform:scale(.98);}
+    .sc-icon{font-size:1.6rem;flex-shrink:0;}
+    .sc-info{flex:1;}
+    .sc-name{font-family:'Syne',sans-serif;font-weight:700;font-size:.92rem;}
+    .sc-meta{color:var(--muted);font-size:.72rem;margin-top:2px;}
+    .sc-arrow{color:var(--muted);}
+    .sec-header{display:flex;align-items:center;gap:10px;margin-bottom:4px;}
+    .back-btn{width:36px;height:36px;border-radius:50%;background:var(--card);border:1px solid var(--border);color:var(--text);font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .2s;}
+    .back-btn:active{background:var(--accent);color:#0f1923;}
+    .sec-title{font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;}
+    .progress-bar-wrap{background:var(--surface);border-radius:10px;height:5px;margin:10px 0 16px;overflow:hidden;border:1px solid var(--border);}
+    .progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent3));border-radius:10px;transition:width .4s ease;}
+    .mode-bar{display:flex;background:var(--surface);border-radius:50px;padding:4px;margin-bottom:18px;border:1px solid var(--border);}
+    .mode-btn{flex:1;padding:9px;border:none;background:transparent;color:var(--muted);border-radius:50px;font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:500;cursor:pointer;transition:all .25s;}
+    .mode-btn.active{background:var(--accent);color:#0f1923;font-weight:700;}
+    .card-counter{text-align:center;color:var(--muted);font-size:.78rem;margin-bottom:12px;}
+    .flashcard{background:var(--card);border:1px solid var(--border);border-radius:22px;min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px;cursor:pointer;position:relative;overflow:hidden;box-shadow:var(--shadow);transition:transform .15s;}
+    .flashcard:active{transform:scale(.98);}
+    .flashcard::after{content:'';position:absolute;top:-40px;right:-40px;width:110px;height:110px;border-radius:50%;background:var(--accent);opacity:.04;}
+    .card-label{font-size:.65rem;text-transform:uppercase;letter-spacing:2px;color:var(--accent);font-weight:600;margin-bottom:14px;}
+    .card-front{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;text-align:center;line-height:1.2;}
+    .card-back{display:none;flex-direction:column;align-items:center;gap:6px;}
+    .flashcard.revealed .card-back{display:flex;}
+    .flashcard.revealed .reveal-hint{display:none;}
+    .card-back .answer{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:700;color:var(--accent3);text-align:center;}
+    .card-back .phonetic{font-size:.78rem;color:var(--accent);font-style:italic;}
+    .card-back .example{font-size:.8rem;color:var(--muted);text-align:center;font-style:italic;margin-top:4px;}
+    .reveal-hint{position:absolute;bottom:14px;font-size:.72rem;color:var(--muted);display:flex;align-items:center;gap:5px;}
+    .reveal-hint::before{content:'👆';}
+    .card-nav{display:flex;gap:10px;margin-top:16px;}
+    .nav-btn{flex:1;padding:13px;border-radius:14px;border:1px solid var(--border);background:var(--card);color:var(--text);font-family:'DM Sans',sans-serif;font-weight:600;font-size:.88rem;cursor:pointer;transition:all .2s;}
+    .nav-btn:active{transform:scale(.97);}
+    .nav-btn.primary{background:var(--accent);color:#0f1923;border-color:var(--accent);}
+    .nav-btn:disabled{opacity:.3;cursor:default;}
+    .quiz-question{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:24px 18px;text-align:center;margin-bottom:16px;box-shadow:var(--shadow);}
+    .quiz-q-label{font-size:.65rem;text-transform:uppercase;letter-spacing:2px;color:var(--accent2);margin-bottom:10px;font-weight:600;}
+    .quiz-q-text{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;}
+    .quiz-q-sub{font-size:.78rem;color:var(--muted);margin-top:6px;}
+    .quiz-options{display:flex;flex-direction:column;gap:9px;margin-bottom:16px;}
+    .quiz-opt{padding:14px 16px;border-radius:13px;border:1px solid var(--border);background:var(--card);color:var(--text);font-family:'DM Sans',sans-serif;font-size:.9rem;font-weight:500;cursor:pointer;text-align:left;transition:all .2s;display:flex;align-items:center;gap:10px;}
+    .quiz-opt .opt-letter{width:26px;height:26px;border-radius:7px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:700;font-size:.78rem;flex-shrink:0;}
+    .quiz-opt:active{transform:scale(.98);}
+    .quiz-opt.correct{background:rgba(168,255,120,.12);border-color:var(--accent3);color:var(--accent3);}
+    .quiz-opt.correct .opt-letter{background:var(--accent3);color:#0f1923;}
+    .quiz-opt.wrong{background:rgba(255,107,53,.1);border-color:var(--accent2);color:var(--accent2);}
+    .quiz-opt.wrong .opt-letter{background:var(--accent2);color:#fff;}
+    .quiz-opt:disabled{cursor:default;}
+    .quiz-feedback{text-align:center;padding:12px;border-radius:12px;font-weight:600;font-size:.9rem;margin-bottom:12px;display:none;}
+    .quiz-feedback.show{display:block;animation:fadeIn .2s ease;}
+    .quiz-feedback.ok{background:rgba(168,255,120,.1);color:var(--accent3);}
+    .quiz-feedback.bad{background:rgba(255,107,53,.1);color:var(--accent2);}
+    .results-screen{text-align:center;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
+    .results-emoji{font-size:3.5rem;}
+    .results-title{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;}
+    .results-score{font-size:2.8rem;font-weight:800;color:var(--accent);font-family:'Syne',sans-serif;}
+    .results-label{color:var(--muted);font-size:.88rem;}
+    .results-btn{padding:14px 36px;border-radius:50px;background:var(--accent);color:#0f1923;font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;border:none;cursor:pointer;box-shadow:0 0 20px rgba(0,229,255,.25);}
+    .results-btn.sec{background:var(--card);color:var(--text);box-shadow:none;border:1px solid var(--border);margin-top:-6px;}
+    .install-banner{margin-bottom:14px;background:linear-gradient(135deg,rgba(0,229,255,.08),rgba(168,255,120,.06));border:1px solid var(--border);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;}
+    .install-banner.hidden{display:none;}
+    .ib-icon{font-size:1.4rem;}
+    .ib-text{flex:1;}
+    .ib-title{font-weight:600;font-size:.85rem;}
+    .ib-sub{font-size:.7rem;color:var(--muted);}
+    .ib-btn{background:var(--accent);color:#0f1923;border:none;border-radius:8px;padding:7px 12px;font-weight:700;font-size:.78rem;cursor:pointer;font-family:'Syne',sans-serif;}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">EnglishGo</div>
+    <div class="score-badge" id="totalScore">⭐ 0 pts</div>
+  </header>
+
+  <!-- HOME -->
+  <div class="screen active" id="screen-home">
+    <div class="home-title">Aprendé inglés<br /><span>a tu ritmo.</span></div>
+    <p class="home-sub">Más de 500 flashcards en 15 categorías.</p>
+    <div class="install-banner hidden" id="installBanner">
+      <div class="ib-icon">📲</div>
+      <div class="ib-text"><div class="ib-title">Instalar EnglishGo</div><div class="ib-sub">Usala offline, como app nativa</div></div>
+      <button class="ib-btn" id="installBtn">Instalar</button>
+    </div>
+    <div class="streak-row">
+      <div class="streak-chip"><div class="sc-val" id="statCorrect">0</div><div class="sc-lbl">Correctas</div></div>
+      <div class="streak-chip"><div class="sc-val" id="statSessions">0</div><div class="sc-lbl">Sesiones</div></div>
+      <div class="streak-chip"><div class="sc-val" id="statStreak">0🔥</div><div class="sc-lbl">Racha</div></div>
+    </div>
+    <div class="cat-tabs" id="catTabs"></div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" id="searchInput" placeholder="Buscar categoría..." oninput="filterSections()" />
+    </div>
+    <div class="section-list" id="sectionList"></div>
+  </div>
+
+  <!-- SECTION -->
+  <div class="screen" id="screen-section">
+    <div class="sec-header">
+      <button class="back-btn" onclick="goHome()">←</button>
+      <div class="sec-title" id="secTitle">—</div>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="mode-bar">
+      <button class="mode-btn active" id="btnFlash" onclick="setMode('flash')">📇 Flashcards</button>
+      <button class="mode-btn" id="btnQuiz" onclick="setMode('quiz')">🎯 Quiz</button>
+    </div>
+    <div id="flashMode">
+      <div class="card-counter" id="cardCounter">1 / —</div>
+      <div class="flashcard" id="flashcard" onclick="revealCard()">
+        <div class="card-label">¿Cómo se dice?</div>
+        <div class="card-front" id="cardFront">—</div>
+        <div class="card-back">
+          <div class="answer" id="cardAnswer">—</div>
+          <div class="phonetic" id="cardPhonetic"></div>
+          <div class="example" id="cardExample"></div>
+        </div>
+        <div class="reveal-hint">Toca para revelar</div>
+      </div>
+      <div class="card-nav">
+        <button class="nav-btn" id="prevBtn" onclick="prevCard()">← Anterior</button>
+        <button class="nav-btn primary" id="nextBtn" onclick="nextCard()">Siguiente →</button>
+      </div>
+    </div>
+    <div id="quizMode" style="display:none">
+      <div class="quiz-question">
+        <div class="quiz-q-label" id="quizLabel">Pregunta</div>
+        <div class="quiz-q-text" id="quizQ">—</div>
+        <div class="quiz-q-sub" id="quizSub"></div>
+      </div>
+      <div class="quiz-options" id="quizOptions"></div>
+      <div class="quiz-feedback" id="quizFeedback"></div>
+      <button class="nav-btn primary" id="quizNext" onclick="nextQuiz()" style="display:none">Siguiente →</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="screen" id="screen-results">
+    <div class="results-screen">
+      <div class="results-emoji" id="resEmoji">🎉</div>
+      <div class="results-title">¡Quiz completado!</div>
+      <div class="results-score" id="resScore">0/0</div>
+      <div class="results-label" id="resLabel"></div>
+      <button class="results-btn" onclick="goHome()">Volver al inicio</button>
+      <button class="results-btn sec" onclick="retrySection()">Reintentar</button>
+    </div>
+  </div>
+</div>
+<script>
+const CATEGORIES=[{id:'all',label:'🌐 Todas'},{id:'basics',label:'📘 Básico'},{id:'tech',label:'💻 Tech'},{id:'body',label:'🫀 Cuerpo'},{id:'food',label:'🍕 Comida'},{id:'home',label:'🏠 Hogar'},{id:'clothes',label:'👕 Ropa'},{id:'travel',label:'✈️ Viaje'},{id:'work',label:'💼 Trabajo'},{id:'nature',label:'🌿 Natura'},{id:'other',label:'🎨 Más'}];
+
+const L=['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+const PH=['Ei','Bi','Si','Di','I','Ef','Yi','Eich','Ai','Yei','Kei','El','Em','En','Ou','Pi','Kiu','Ar','Es','Ti','Iu','Vi','Dabliu','Eks','Wai','Zi'];
+const AW=['Apple','Ball','Cat','Dog','Elephant','Fish','Go','Hat','Ice','Jungle','King','Lion','Moon','Night','Orange','Pen','Queen','Rain','Sun','Tree','Umbrella','Van','Water','X-ray','Yellow','Zero'];
+const NATO=['Alpha','Bravo','Charlie','Delta','Echo','Foxtrot','Golf','Hotel','India','Juliet','Kilo','Lima','Mike','November','Oscar','Papa','Quebec','Romeo','Sierra','Tango','Uniform','Victor','Whiskey','X-ray','Yankee','Zulu'];
+
+const DATA={
+  tobe:{name:'Verbo To Be',icon:'🔵',cat:'basics',color:'#00e5ff',cards:[
+    {q:'I',a:"I am / I'm",ph:'/aɪ æm/',ex:'I am a student.'},
+    {q:'You',a:"You are / You're",ph:'/juː ɑːr/',ex:'You are my friend.'},
+    {q:'He',a:"He is / He's",ph:'/hiː ɪz/',ex:'He is a doctor.'},
+    {q:'She',a:"She is / She's",ph:'/ʃiː ɪz/',ex:'She is happy.'},
+    {q:'It',a:"It is / It's",ph:'/ɪt ɪz/',ex:'It is a dog.'},
+    {q:'We',a:"We are / We're",ph:'/wiː ɑːr/',ex:'We are engineers.'},
+    {q:'They',a:"They are / They're",ph:'/ðeɪ ɑːr/',ex:'They are late.'},
+    {q:'Negativo: I am',a:"I am not / I'm not",ex:'I am not tired.'},
+    {q:'Negativo: He is',a:"He is not / He isn't",ex:"He isn't here."},
+    {q:'Negativo: They are',a:"They are not / They aren't",ex:"They aren't ready."},
+    {q:'Pregunta con you',a:'Are you...?',ex:'Are you ready?'},
+    {q:'Pregunta con she',a:'Is she...?',ex:'Is she a nurse?'},
+    {q:'Pregunta con they',a:'Are they...?',ex:'Are they here?'},
+    {q:'Pasado: I am',a:'I was',ex:'I was at work.'},
+    {q:'Pasado: they are',a:'They were',ex:'They were late.'},
+    {q:'Pasado: she is',a:'She was',ex:'She was happy.'},
+  ]},
+  numbers:{name:'Números grandes',icon:'🔢',cat:'basics',color:'#ff6b35',cards:[
+    {q:'100',a:'One hundred'},{q:'200',a:'Two hundred'},{q:'500',a:'Five hundred'},
+    {q:'1,000',a:'One thousand'},{q:'2,500',a:'Two thousand five hundred'},
+    {q:'10,000',a:'Ten thousand'},{q:'50,000',a:'Fifty thousand'},
+    {q:'100,000',a:'One hundred thousand'},{q:'1,000,000',a:'One million'},
+    {q:'10,000,000',a:'Ten million'},{q:'1,000,000,000',a:'One billion'},
+    {q:'3,750',a:'Three thousand seven hundred fifty'},
+    {q:'45,200',a:'Forty-five thousand two hundred'},
+    {q:'1,250,000',a:'One million two hundred fifty thousand'},
+    {q:'1st',a:'First'},{q:'2nd',a:'Second'},{q:'3rd',a:'Third'},
+    {q:'4th',a:'Fourth'},{q:'5th',a:'Fifth'},{q:'10th',a:'Tenth'},
+    {q:'20th',a:'Twentieth'},{q:'100th',a:'One hundredth'},
+    {q:'0.5',a:'Zero point five'},{q:'¾',a:'Three quarters'},{q:'½',a:'One half'},
+  ]},
+  alphabet:{name:'Alfabeto inglés',icon:'🔤',cat:'basics',color:'#a8ff78',
+    cards:L.map((l,i)=>({q:l,a:PH[i],ex:`${l} as in ${AW[i]}`}))},
+  nato:{name:'Alfabeto NATO',icon:'📡',cat:'basics',color:'#ffd166',
+    cards:L.map((l,i)=>({q:l,a:NATO[i]}))},
+  phrases:{name:'Frases básicas',icon:'💬',cat:'basics',color:'#c77dff',cards:[
+    {q:'Buenos días',a:'Good morning',ex:'Good morning! How are you?'},
+    {q:'Buenas tardes',a:'Good afternoon'},{q:'Buenas noches',a:'Good evening / Good night'},
+    {q:'¿Cómo estás?',a:'How are you?'},{q:'Estoy bien',a:"I'm fine / I'm good",ex:"I'm fine, thank you."},
+    {q:'Mucho gusto',a:'Nice to meet you'},{q:'Por favor',a:'Please'},
+    {q:'Gracias',a:'Thank you'},{q:'De nada',a:"You're welcome"},
+    {q:'Lo siento',a:"I'm sorry"},{q:'Perdón / Con permiso',a:'Excuse me'},
+    {q:'¿Habla inglés?',a:'Do you speak English?'},{q:'No entiendo',a:"I don't understand"},
+    {q:'¿Puede repetir?',a:'Can you repeat that?'},{q:'¿Cuánto cuesta?',a:'How much does it cost?'},
+    {q:'¿Dónde está...?',a:'Where is...?'},{q:'Necesito ayuda',a:'I need help'},
+    {q:'¿Qué hora es?',a:'What time is it?'},{q:'No sé',a:"I don't know"},
+    {q:'Hasta luego',a:'See you later'},{q:'Bienvenido',a:'Welcome'},
+    {q:'Claro / Por supuesto',a:'Of course / Sure'},{q:'¿Podría ayudarme?',a:'Could you help me?'},
+    {q:'Un momento por favor',a:'Just a moment please'},{q:'¿Tiene tiempo?',a:'Do you have a moment?'},
+    {q:'Con mucho gusto',a:"It's my pleasure"},{q:'¿Cómo te llamas?',a:"What's your name?"},
+    {q:'Me llamo...',a:'My name is...'},{q:'¿De dónde eres?',a:'Where are you from?'},
+    {q:'Soy de Costa Rica',a:"I'm from Costa Rica"},
+  ]},
+  colors:{name:'Colores y formas',icon:'🎨',cat:'other',color:'#ff6bcd',cards:[
+    {q:'Rojo',a:'Red',ph:'/rɛd/'},{q:'Azul',a:'Blue',ph:'/bluː/'},{q:'Verde',a:'Green'},
+    {q:'Amarillo',a:'Yellow'},{q:'Naranja',a:'Orange'},{q:'Morado / Violeta',a:'Purple / Violet'},
+    {q:'Rosa',a:'Pink'},{q:'Marrón / Café',a:'Brown'},{q:'Gris',a:'Gray / Grey'},
+    {q:'Blanco',a:'White'},{q:'Negro',a:'Black'},{q:'Celeste',a:'Light blue / Sky blue'},
+    {q:'Dorado',a:'Gold / Golden'},{q:'Plateado',a:'Silver'},{q:'Beige / Crema',a:'Beige / Cream'},
+    {q:'Turquesa',a:'Turquoise'},{q:'Círculo',a:'Circle'},{q:'Cuadrado',a:'Square'},
+    {q:'Triángulo',a:'Triangle'},{q:'Rectángulo',a:'Rectangle'},{q:'Óvalo',a:'Oval'},
+    {q:'Hexágono',a:'Hexagon'},{q:'Rombo',a:'Diamond / Rhombus'},{q:'Estrella',a:'Star'},
+    {q:'Flecha',a:'Arrow'},{q:'Cubo',a:'Cube'},{q:'Esfera',a:'Sphere'},{q:'Cilindro',a:'Cylinder'},
+  ]},
+  networking:{name:'Networking (CCNA)',icon:'🌐',cat:'tech',color:'#00e5ff',cards:[
+    {q:'Router',a:'Router',ex:'The router connects networks.'},
+    {q:'Switch',a:'Switch',ex:'The switch connects devices in a LAN.'},
+    {q:'Firewall',a:'Firewall',ex:'The firewall blocks unauthorized traffic.'},
+    {q:'Dirección IP',a:'IP address',ex:'What is the IP address?'},
+    {q:'Máscara de subred',a:'Subnet mask',ex:'The subnet mask is 255.255.255.0.'},
+    {q:'Puerta de enlace',a:'Default gateway',ex:'Set the default gateway to 192.168.1.1.'},
+    {q:'Protocolo',a:'Protocol',ex:'Which protocol are you using?'},
+    {q:'Ancho de banda',a:'Bandwidth',ex:'We need more bandwidth.'},
+    {q:'Latencia',a:'Latency',ex:'High latency causes slow connections.'},
+    {q:'Paquete',a:'Packet',ex:'The packet was dropped.'},
+    {q:'Trama',a:'Frame',ex:'Ethernet frames carry data.'},
+    {q:'Puerto',a:'Port',ex:'Port 80 is used for HTTP.'},
+    {q:'VLAN',a:'VLAN – Virtual Local Area Network',ex:'We configured VLAN 10.'},
+    {q:'Enrutamiento',a:'Routing',ex:'Static routing is configured manually.'},
+    {q:'Conmutación',a:'Switching',ex:'Layer 2 switching uses MAC addresses.'},
+    {q:'Tabla de enrutamiento',a:'Routing table',ex:'Check the routing table.'},
+    {q:'Dirección MAC',a:'MAC address',ex:'Each NIC has a unique MAC address.'},
+    {q:'Nube',a:'Cloud',ex:'Data is stored in the cloud.'},
+    {q:'Servidor',a:'Server',ex:'The server is down.'},
+    {q:'Topología',a:'Topology',ex:'Star topology is common in LANs.'},
+    {q:'Enlace troncal',a:'Trunk link',ex:'The trunk carries multiple VLANs.'},
+    {q:'Puerto de acceso',a:'Access port',ex:'Access ports belong to one VLAN.'},
+    {q:'Tiempo de espera',a:'Timeout',ex:'The connection timed out.'},
+    {q:'Broadcast',a:'Broadcast',ex:'ARP uses broadcast messages.'},
+    {q:'Unicast',a:'Unicast',ex:'Unicast is one-to-one communication.'},
+    {q:'Multicast',a:'Multicast',ex:'Multicast sends to a group.'},
+    {q:'NAT',a:'NAT – Network Address Translation',ex:'NAT allows private IPs to reach the internet.'},
+    {q:'DHCP',a:'DHCP – Dynamic Host Configuration Protocol'},
+    {q:'DNS',a:'DNS – Domain Name System',ex:'DNS resolves domain names to IPs.'},
+    {q:'Interfaz',a:'Interface',ex:"Configure the router's interface."},
+    {q:'Subred',a:'Subnet',ex:'Divide the network into subnets.'},
+    {q:'Cable de par trenzado',a:'Twisted pair cable'},
+    {q:'Fibra óptica',a:'Fiber optic cable'},
+    {q:'Inalámbrico',a:'Wireless',ex:'Wireless connection via Wi-Fi.'},
+    {q:'Punto de acceso',a:'Access point (AP)'},
+  ]},
+  techgeneral:{name:'Tecnología general',icon:'💻',cat:'tech',color:'#7b61ff',cards:[
+    {q:'Teclado',a:'Keyboard'},{q:'Ratón / Mouse',a:'Mouse'},{q:'Pantalla',a:'Screen / Monitor'},
+    {q:'Impresora',a:'Printer'},{q:'Disco duro',a:'Hard drive / HDD'},
+    {q:'Memoria RAM',a:'RAM – Random Access Memory'},{q:'Procesador',a:'CPU – Central Processing Unit'},
+    {q:'Tarjeta de red',a:'NIC – Network Interface Card'},{q:'Cable',a:'Cable'},
+    {q:'Contraseña',a:'Password'},{q:'Usuario',a:'Username'},{q:'Carpeta',a:'Folder'},
+    {q:'Archivo',a:'File'},{q:'Descargar',a:'Download'},{q:'Cargar / Subir',a:'Upload'},
+    {q:'Actualizar',a:'Update / Upgrade'},{q:'Reiniciar',a:'Restart / Reboot'},
+    {q:'Apagar',a:'Shut down'},{q:'Encender',a:'Power on / Turn on'},
+    {q:'Copia de seguridad',a:'Backup'},{q:'Cifrado',a:'Encryption'},
+    {q:'Base de datos',a:'Database'},{q:'Aplicación',a:'Application / App'},
+    {q:'Sistema operativo',a:'Operating system (OS)'},{q:'Código fuente',a:'Source code'},
+    {q:'Nube',a:'Cloud'},{q:'Almacenamiento',a:'Storage'},{q:'Memoria USB',a:'USB drive / Flash drive'},
+    {q:'Batería',a:'Battery'},{q:'Cargador',a:'Charger'},{q:'Altavoz',a:'Speaker'},
+    {q:'Micrófono',a:'Microphone'},{q:'Cámara web',a:'Webcam'},{q:'Auriculares',a:'Headphones'},
+  ]},
+  body:{name:'Cuerpo humano',icon:'🫀',cat:'body',color:'#ff6bcd',cards:[
+    {q:'Cabeza',a:'Head'},{q:'Cara',a:'Face'},{q:'Ojo',a:'Eye'},
+    {q:'Nariz',a:'Nose'},{q:'Boca',a:'Mouth'},{q:'Oído / Oreja',a:'Ear'},
+    {q:'Cuello',a:'Neck'},{q:'Hombro',a:'Shoulder'},{q:'Brazo',a:'Arm'},
+    {q:'Codo',a:'Elbow'},{q:'Muñeca',a:'Wrist'},{q:'Mano',a:'Hand'},
+    {q:'Dedo',a:'Finger'},{q:'Pecho',a:'Chest'},{q:'Espalda',a:'Back'},
+    {q:'Estómago',a:'Stomach'},{q:'Cadera',a:'Hip'},{q:'Pierna',a:'Leg'},
+    {q:'Rodilla',a:'Knee'},{q:'Tobillo',a:'Ankle'},{q:'Pie',a:'Foot'},
+    {q:'Dedo del pie',a:'Toe'},{q:'Cerebro',a:'Brain'},{q:'Corazón',a:'Heart'},
+    {q:'Pulmón',a:'Lung'},{q:'Hueso',a:'Bone'},{q:'Músculo',a:'Muscle'},
+    {q:'Piel',a:'Skin'},{q:'Sangre',a:'Blood'},{q:'Uña',a:'Nail'},
+    {q:'Ceja',a:'Eyebrow'},{q:'Pestaña',a:'Eyelash'},{q:'Mejilla',a:'Cheek'},
+    {q:'Mentón / Barbilla',a:'Chin'},{q:'Frente',a:'Forehead'},{q:'Cabello / Pelo',a:'Hair'},
+  ]},
+  food:{name:'Comida y bebidas',icon:'🍕',cat:'food',color:'#ff6b35',cards:[
+    {q:'Arroz',a:'Rice'},{q:'Frijoles',a:'Beans'},{q:'Pollo',a:'Chicken'},
+    {q:'Carne de res',a:'Beef'},{q:'Cerdo',a:'Pork'},{q:'Pescado',a:'Fish'},
+    {q:'Huevo',a:'Egg'},{q:'Pan',a:'Bread'},{q:'Queso',a:'Cheese'},
+    {q:'Leche',a:'Milk'},{q:'Mantequilla',a:'Butter'},{q:'Azúcar',a:'Sugar'},
+    {q:'Sal',a:'Salt'},{q:'Aceite',a:'Oil'},{q:'Ajo',a:'Garlic'},
+    {q:'Cebolla',a:'Onion'},{q:'Tomate',a:'Tomato'},{q:'Papa / Patata',a:'Potato'},
+    {q:'Zanahoria',a:'Carrot'},{q:'Lechuga',a:'Lettuce'},{q:'Manzana',a:'Apple'},
+    {q:'Naranja',a:'Orange'},{q:'Plátano / Banano',a:'Banana'},{q:'Fresa',a:'Strawberry'},
+    {q:'Sandía',a:'Watermelon'},{q:'Piña',a:'Pineapple'},{q:'Mango',a:'Mango'},
+    {q:'Agua',a:'Water'},{q:'Café',a:'Coffee'},{q:'Jugo',a:'Juice'},
+    {q:'Refresco',a:'Soda / Soft drink'},{q:'Cerveza',a:'Beer'},{q:'Vino',a:'Wine'},
+    {q:'Té',a:'Tea'},{q:'Sopa',a:'Soup'},{q:'Ensalada',a:'Salad'},
+    {q:'Pastel / Torta',a:'Cake'},{q:'Helado',a:'Ice cream'},{q:'Galleta',a:'Cookie'},
+    {q:'Sándwich',a:'Sandwich'},{q:'Pizza',a:'Pizza'},{q:'Hamburguesa',a:'Burger'},
+    {q:'Pasta',a:'Pasta'},{q:'Maíz',a:'Corn'},{q:'Brócoli',a:'Broccoli'},
+  ]},
+  home:{name:'Casa y hogar',icon:'🏠',cat:'home',color:'#a8ff78',cards:[
+    {q:'Sala',a:'Living room'},{q:'Cocina',a:'Kitchen'},{q:'Dormitorio',a:'Bedroom'},
+    {q:'Baño',a:'Bathroom'},{q:'Comedor',a:'Dining room'},{q:'Garaje',a:'Garage'},
+    {q:'Jardín',a:'Garden / Yard'},{q:'Puerta',a:'Door'},{q:'Ventana',a:'Window'},
+    {q:'Piso',a:'Floor'},{q:'Techo',a:'Ceiling / Roof'},{q:'Pared',a:'Wall'},
+    {q:'Escalera',a:'Stairs'},{q:'Silla',a:'Chair'},{q:'Mesa',a:'Table'},
+    {q:'Sofá',a:'Sofa / Couch'},{q:'Cama',a:'Bed'},{q:'Almohada',a:'Pillow'},
+    {q:'Cobija / Manta',a:'Blanket'},{q:'Espejo',a:'Mirror'},{q:'Lámpara',a:'Lamp'},
+    {q:'Nevera',a:'Refrigerator / Fridge'},{q:'Horno',a:'Oven'},{q:'Microondas',a:'Microwave'},
+    {q:'Lavadora',a:'Washing machine'},{q:'Secadora',a:'Dryer'},{q:'Aspiradora',a:'Vacuum cleaner'},
+    {q:'Llave',a:'Key'},{q:'Enchufe',a:'Outlet / Socket'},{q:'Interruptor de luz',a:'Light switch'},
+    {q:'Cortina',a:'Curtain'},{q:'Alfombra',a:'Carpet / Rug'},{q:'Estante',a:'Shelf'},
+    {q:'Cajón',a:'Drawer'},{q:'Armario',a:'Closet / Wardrobe'},{q:'Basura',a:'Trash / Garbage'},
+  ]},
+  clothes:{name:'Ropa y accesorios',icon:'👕',cat:'clothes',color:'#c77dff',cards:[
+    {q:'Camisa',a:'Shirt'},{q:'Camiseta',a:'T-shirt'},{q:'Pantalón',a:'Pants / Trousers'},
+    {q:'Pantalón corto',a:'Shorts'},{q:'Falda',a:'Skirt'},{q:'Vestido',a:'Dress'},
+    {q:'Chaqueta',a:'Jacket'},{q:'Abrigo',a:'Coat'},{q:'Suéter',a:'Sweater'},
+    {q:'Sudadera',a:'Hoodie / Sweatshirt'},{q:'Zapatos',a:'Shoes'},{q:'Tenis / Zapatillas',a:'Sneakers'},
+    {q:'Botas',a:'Boots'},{q:'Sandalias',a:'Sandals'},{q:'Calcetines',a:'Socks'},
+    {q:'Ropa interior',a:'Underwear'},{q:'Pijama',a:'Pajamas'},{q:'Sombrero',a:'Hat'},
+    {q:'Gorra',a:'Cap'},{q:'Bufanda',a:'Scarf'},{q:'Guantes',a:'Gloves'},
+    {q:'Cinturón',a:'Belt'},{q:'Corbata',a:'Tie'},{q:'Bolso',a:'Bag / Purse'},
+    {q:'Mochila',a:'Backpack'},{q:'Cartera / Billetera',a:'Wallet'},{q:'Anillo',a:'Ring'},
+    {q:'Collar',a:'Necklace'},{q:'Aretes',a:'Earrings'},{q:'Reloj',a:'Watch'},
+    {q:'Gafas de sol',a:'Sunglasses'},{q:'Uniforme',a:'Uniform'},{q:'Traje',a:'Suit'},
+  ]},
+  travel:{name:'Transporte y viajes',icon:'✈️',cat:'travel',color:'#00e5ff',cards:[
+    {q:'Avión',a:'Airplane / Plane'},{q:'Aeropuerto',a:'Airport'},{q:'Vuelo',a:'Flight'},
+    {q:'Pasaporte',a:'Passport'},{q:'Equipaje',a:'Luggage / Baggage'},{q:'Boleto / Tiquete',a:'Ticket'},
+    {q:'Automóvil / Carro',a:'Car / Automobile'},{q:'Autobús',a:'Bus'},{q:'Tren',a:'Train'},
+    {q:'Barco',a:'Ship / Boat'},{q:'Taxi',a:'Taxi / Cab'},{q:'Bicicleta',a:'Bicycle / Bike'},
+    {q:'Motocicleta',a:'Motorcycle'},{q:'Camión',a:'Truck'},{q:'Gasolinera',a:'Gas station'},
+    {q:'Carretera',a:'Highway / Road'},{q:'Semáforo',a:'Traffic light'},{q:'Parada de autobús',a:'Bus stop'},
+    {q:'Estación',a:'Station'},{q:'Hotel',a:'Hotel'},{q:'Reservación',a:'Reservation / Booking'},
+    {q:'Habitación',a:'Room'},{q:'Mapa',a:'Map'},{q:'Frontera',a:'Border'},
+    {q:'Aduana',a:'Customs'},{q:'Turismo',a:'Tourism'},{q:'Destino',a:'Destination'},
+    {q:'Salida',a:'Departure'},{q:'Llegada',a:'Arrival'},{q:'Escala',a:'Layover / Stopover'},
+    {q:'Seguro de viaje',a:'Travel insurance'},{q:'Tour guiado',a:'Guided tour'},
+    {q:'Alquiler de carro',a:'Car rental'},{q:'Asiento de ventana',a:'Window seat'},
+  ]},
+  work:{name:'Trabajo y oficina',icon:'💼',cat:'work',color:'#ffd166',cards:[
+    {q:'Jefe / Gerente',a:'Boss / Manager'},{q:'Empleado',a:'Employee'},
+    {q:'Compañero de trabajo',a:'Coworker / Colleague'},{q:'Reunión',a:'Meeting'},
+    {q:'Entrevista',a:'Interview'},{q:'Currículum',a:'Resume / CV'},
+    {q:'Salario',a:'Salary / Wage'},{q:'Contrato',a:'Contract'},{q:'Departamento',a:'Department'},
+    {q:'Oficina',a:'Office'},{q:'Escritorio',a:'Desk'},{q:'Informe',a:'Report'},
+    {q:'Plazo / Fecha límite',a:'Deadline'},{q:'Proyecto',a:'Project'},{q:'Presupuesto',a:'Budget'},
+    {q:'Cliente',a:'Client / Customer'},{q:'Proveedor',a:'Supplier / Vendor'},{q:'Factura',a:'Invoice'},
+    {q:'Correo electrónico',a:'Email'},{q:'Llamada',a:'Call'},{q:'Capacitación',a:'Training'},
+    {q:'Turno',a:'Shift'},{q:'Vacaciones',a:'Vacation / Holiday'},{q:'Días de enfermedad',a:'Sick days'},
+    {q:'Ascenso',a:'Promotion'},{q:'Despido',a:'Layoff / Dismissal'},{q:'Renuncia',a:'Resignation'},
+    {q:'Beneficios',a:'Benefits'},{q:'Horas extra',a:'Overtime'},{q:'Horario',a:'Schedule'},
+    {q:'Objetivo / Meta',a:'Goal / Target'},{q:'Evaluación',a:'Performance review'},
+    {q:'Política de empresa',a:'Company policy'},{q:'Recursos humanos',a:'Human resources (HR)'},
+  ]},
+  animals:{name:'Animales',icon:'🐾',cat:'nature',color:'#a8ff78',cards:[
+    {q:'Perro',a:'Dog'},{q:'Gato',a:'Cat'},{q:'Pájaro',a:'Bird'},{q:'Pez',a:'Fish'},
+    {q:'Caballo',a:'Horse'},{q:'Vaca',a:'Cow'},{q:'Cerdo',a:'Pig'},{q:'Gallina',a:'Chicken / Hen'},
+    {q:'Oveja',a:'Sheep'},{q:'León',a:'Lion'},{q:'Tigre',a:'Tiger'},{q:'Elefante',a:'Elephant'},
+    {q:'Jirafa',a:'Giraffe'},{q:'Mono',a:'Monkey'},{q:'Oso',a:'Bear'},{q:'Lobo',a:'Wolf'},
+    {q:'Zorro',a:'Fox'},{q:'Conejo',a:'Rabbit'},{q:'Ratón',a:'Mouse'},{q:'Serpiente',a:'Snake'},
+    {q:'Cocodrilo',a:'Crocodile'},{q:'Tortuga',a:'Turtle'},{q:'Rana',a:'Frog'},
+    {q:'Mariposa',a:'Butterfly'},{q:'Abeja',a:'Bee'},{q:'Hormiga',a:'Ant'},
+    {q:'Araña',a:'Spider'},{q:'Delfín',a:'Dolphin'},{q:'Ballena',a:'Whale'},{q:'Tiburón',a:'Shark'},
+    {q:'Loro',a:'Parrot'},{q:'Águila',a:'Eagle'},{q:'Pingüino',a:'Penguin'},
+    {q:'Canguro',a:'Kangaroo'},{q:'Koala',a:'Koala'},{q:'Camello',a:'Camel'},
+  ]},
+  emotions:{name:'Emociones y adjetivos',icon:'😊',cat:'other',color:'#ff6bcd',cards:[
+    {q:'Feliz',a:'Happy',ex:'I am very happy today.'},{q:'Triste',a:'Sad',ex:'She looks sad.'},
+    {q:'Enojado',a:'Angry / Mad'},{q:'Asustado',a:'Scared / Afraid'},
+    {q:'Sorprendido',a:'Surprised'},{q:'Aburrido',a:'Bored'},{q:'Cansado',a:'Tired'},
+    {q:'Emocionado',a:'Excited'},{q:'Nervioso',a:'Nervous'},{q:'Orgulloso',a:'Proud'},
+    {q:'Confundido',a:'Confused'},{q:'Frustrado',a:'Frustrated'},{q:'Celoso',a:'Jealous'},
+    {q:'Avergonzado',a:'Embarrassed'},{q:'Agradecido',a:'Grateful / Thankful'},
+    {q:'Grande',a:'Big / Large'},{q:'Pequeño',a:'Small / Little'},
+    {q:'Rápido',a:'Fast / Quick'},{q:'Lento',a:'Slow'},{q:'Fuerte',a:'Strong'},
+    {q:'Débil',a:'Weak'},{q:'Caliente',a:'Hot'},{q:'Frío',a:'Cold'},
+    {q:'Nuevo',a:'New'},{q:'Viejo',a:'Old'},{q:'Barato',a:'Cheap / Inexpensive'},
+    {q:'Caro',a:'Expensive'},{q:'Fácil',a:'Easy'},{q:'Difícil',a:'Difficult / Hard'},
+    {q:'Bonito / Lindo',a:'Beautiful / Pretty'},{q:'Feo',a:'Ugly'},
+    {q:'Limpio',a:'Clean'},{q:'Sucio',a:'Dirty'},{q:'Lleno',a:'Full'},{q:'Vacío',a:'Empty'},
+  ]},
+  nature:{name:'Naturaleza y clima',icon:'🌿',cat:'nature',color:'#a8ff78',cards:[
+    {q:'Sol',a:'Sun'},{q:'Luna',a:'Moon'},{q:'Estrella',a:'Star'},{q:'Cielo',a:'Sky'},
+    {q:'Nube',a:'Cloud'},{q:'Lluvia',a:'Rain'},{q:'Nieve',a:'Snow'},{q:'Viento',a:'Wind'},
+    {q:'Tormenta',a:'Storm'},{q:'Trueno',a:'Thunder'},{q:'Relámpago',a:'Lightning'},
+    {q:'Arcoíris',a:'Rainbow'},{q:'Montaña',a:'Mountain'},{q:'Río',a:'River'},
+    {q:'Mar / Océano',a:'Sea / Ocean'},{q:'Lago',a:'Lake'},{q:'Playa',a:'Beach'},
+    {q:'Bosque',a:'Forest'},{q:'Desierto',a:'Desert'},{q:'Isla',a:'Island'},
+    {q:'Volcán',a:'Volcano'},{q:'Árbol',a:'Tree'},{q:'Flor',a:'Flower'},
+    {q:'Hierba',a:'Grass'},{q:'Hoja',a:'Leaf'},{q:'Semilla',a:'Seed'},
+    {q:'Tierra',a:'Earth / Soil'},{q:'Piedra / Roca',a:'Rock / Stone'},
+    {q:'Arena',a:'Sand'},{q:'Hielo',a:'Ice'},{q:'Terremoto',a:'Earthquake'},
+    {q:'Huracán',a:'Hurricane'},{q:'Tsunami',a:'Tsunami'},{q:'Neblina',a:'Fog / Mist'},
+  ]},
+  health:{name:'Salud y medicina',icon:'🏥',cat:'body',color:'#ff6bcd',cards:[
+    {q:'Hospital',a:'Hospital'},{q:'Doctor / Médico',a:'Doctor'},{q:'Enfermero/a',a:'Nurse'},
+    {q:'Farmacia',a:'Pharmacy'},{q:'Medicina / Medicamento',a:'Medicine / Medication'},
+    {q:'Pastilla',a:'Pill / Tablet'},{q:'Receta',a:'Prescription'},
+    {q:'Dolor',a:'Pain / Ache'},{q:'Fiebre',a:'Fever'},{q:'Tos',a:'Cough'},
+    {q:'Gripe',a:'Flu / Cold'},{q:'Alergia',a:'Allergy'},{q:'Herida',a:'Wound / Injury'},
+    {q:'Emergencia',a:'Emergency'},{q:'Ambulancia',a:'Ambulance'},
+    {q:'Cirugía',a:'Surgery / Operation'},{q:'Rayos X',a:'X-ray'},
+    {q:'Vacuna',a:'Vaccine'},{q:'Termómetro',a:'Thermometer'},
+    {q:'Presión arterial',a:'Blood pressure'},{q:'Diabetes',a:'Diabetes'},
+    {q:'Infección',a:'Infection'},{q:'Embarazo',a:'Pregnancy'},{q:'Apendicitis',a:'Appendicitis'},
+    {q:'Fractura',a:'Fracture / Broken bone'},{q:'Quemadura',a:'Burn'},
+    {q:'Vendaje',a:'Bandage'},{q:'Primeros auxilios',a:'First aid'},
+  ]},
+  time:{name:'Tiempo y fechas',icon:'🕐',cat:'other',color:'#ffd166',cards:[
+    {q:'Segundo',a:'Second'},{q:'Minuto',a:'Minute'},{q:'Hora',a:'Hour'},
+    {q:'Día',a:'Day'},{q:'Semana',a:'Week'},{q:'Mes',a:'Month'},{q:'Año',a:'Year'},
+    {q:'Lunes',a:'Monday'},{q:'Martes',a:'Tuesday'},{q:'Miércoles',a:'Wednesday'},
+    {q:'Jueves',a:'Thursday'},{q:'Viernes',a:'Friday'},{q:'Sábado',a:'Saturday'},{q:'Domingo',a:'Sunday'},
+    {q:'Enero',a:'January'},{q:'Febrero',a:'February'},{q:'Marzo',a:'March'},
+    {q:'Abril',a:'April'},{q:'Mayo',a:'May'},{q:'Junio',a:'June'},
+    {q:'Julio',a:'July'},{q:'Agosto',a:'August'},{q:'Septiembre',a:'September'},
+    {q:'Octubre',a:'October'},{q:'Noviembre',a:'November'},{q:'Diciembre',a:'December'},
+    {q:'Hoy',a:'Today'},{q:'Mañana',a:'Tomorrow'},{q:'Ayer',a:'Yesterday'},
+    {q:'Ahora',a:'Now'},{q:'Pronto',a:'Soon'},{q:'Tarde',a:'Late'},
+    {q:'Temprano',a:'Early'},{q:'Siempre',a:'Always'},{q:'Nunca',a:'Never'},
+  ]},
+  verbs:{name:'Verbos comunes',icon:'⚡',cat:'basics',color:'#00e5ff',cards:[
+    {q:'Ser / Estar',a:'To be'},{q:'Tener',a:'To have'},{q:'Hacer',a:'To do / To make'},
+    {q:'Ir',a:'To go'},{q:'Venir',a:'To come'},{q:'Ver',a:'To see'},
+    {q:'Saber',a:'To know'},{q:'Pensar',a:'To think'},{q:'Querer',a:'To want'},
+    {q:'Poder',a:'Can / To be able to'},{q:'Necesitar',a:'To need'},{q:'Usar',a:'To use'},
+    {q:'Encontrar',a:'To find'},{q:'Dar',a:'To give'},{q:'Tomar / Agarrar',a:'To take'},
+    {q:'Hablar',a:'To speak / To talk'},{q:'Escuchar',a:'To listen'},{q:'Leer',a:'To read'},
+    {q:'Escribir',a:'To write'},{q:'Trabajar',a:'To work'},{q:'Jugar',a:'To play'},
+    {q:'Comer',a:'To eat'},{q:'Beber',a:'To drink'},{q:'Dormir',a:'To sleep'},
+    {q:'Comprar',a:'To buy'},{q:'Pagar',a:'To pay'},{q:'Llamar',a:'To call'},
+    {q:'Enviar',a:'To send'},{q:'Recibir',a:'To receive'},{q:'Instalar',a:'To install'},
+    {q:'Configurar',a:'To configure / To set up'},{q:'Conectar',a:'To connect'},
+    {q:'Desconectar',a:'To disconnect'},{q:'Verificar',a:'To check / To verify'},
+    {q:'Solucionar',a:'To troubleshoot / To fix'},{q:'Abrir',a:'To open'},{q:'Cerrar',a:'To close'},
+    {q:'Empezar',a:'To start / To begin'},{q:'Terminar',a:'To finish / To end'},
+    {q:'Ayudar',a:'To help'},{q:'Aprender',a:'To learn'},{q:'Enseñar',a:'To teach'},
+  ]},
+  prepositions:{name:'Preposiciones y adverbios',icon:'📍',cat:'basics',color:'#c77dff',cards:[
+    {q:'Encima de',a:'On / Above / On top of'},{q:'Debajo de',a:'Under / Below / Beneath'},
+    {q:'Dentro de',a:'Inside / In'},{q:'Fuera de',a:'Outside / Out of'},
+    {q:'Delante de',a:'In front of'},{q:'Detrás de',a:'Behind'},
+    {q:'Al lado de',a:'Next to / Beside'},{q:'Entre',a:'Between / Among'},
+    {q:'Cerca de',a:'Near / Close to'},{q:'Lejos de',a:'Far from'},
+    {q:'Hacia',a:'Towards'},{q:'Desde',a:'From / Since'},
+    {q:'Hasta',a:'Until / Up to'},{q:'Durante',a:'During'},
+    {q:'Después de',a:'After'},{q:'Antes de',a:'Before'},
+    {q:'Siempre',a:'Always'},{q:'Nunca',a:'Never'},{q:'A veces',a:'Sometimes'},
+    {q:'A menudo',a:'Often'},{q:'Raramente',a:'Rarely'},
+    {q:'Aquí',a:'Here'},{q:'Allí / Allá',a:'There'},{q:'En todas partes',a:'Everywhere'},
+    {q:'En ningún lugar',a:'Nowhere'},{q:'Juntos',a:'Together'},{q:'Solo',a:'Alone'},
+  ]},
+  school:{name:'Escuela y educación',icon:'📚',cat:'other',color:'#7b61ff',cards:[
+    {q:'Escuela',a:'School'},{q:'Universidad',a:'University / College'},{q:'Clase / Aula',a:'Classroom'},
+    {q:'Maestro / Profesor',a:'Teacher / Professor'},{q:'Estudiante',a:'Student'},
+    {q:'Libro',a:'Book'},{q:'Cuaderno',a:'Notebook'},{q:'Lápiz',a:'Pencil'},
+    {q:'Bolígrafo',a:'Pen'},{q:'Borrador',a:'Eraser'},{q:'Regla',a:'Ruler'},
+    {q:'Mochila',a:'Backpack'},{q:'Tarea',a:'Homework'},{q:'Examen',a:'Exam / Test'},
+    {q:'Nota / Calificación',a:'Grade'},{q:'Biblioteca',a:'Library'},{q:'Laboratorio',a:'Laboratory / Lab'},
+    {q:'Recreo',a:'Recess / Break'},{q:'Horario',a:'Schedule'},{q:'Diploma',a:'Diploma'},
+    {q:'Certificado',a:'Certificate'},{q:'Graduación',a:'Graduation'},{q:'Beca',a:'Scholarship'},
+    {q:'Materia / Asignatura',a:'Subject'},{q:'Matemáticas',a:'Math / Mathematics'},
+    {q:'Historia',a:'History'},{q:'Ciencias',a:'Science'},{q:'Inglés',a:'English'},
+    {q:'Arte',a:'Art'},{q:'Educación física',a:'Physical education (PE)'},
+  ]},
+};
+
+let currentSection=null,currentMode='flash',currentIdx=0;
+let quizIdx=0,quizCorrect=0,quizOrder=[];
+let totalPoints=0,totalCorrect=0,totalSessions=0,streak=0;
+let deferredPrompt=null,activeCat='all',searchTerm='';
+
+function loadStats(){
+  try{const s=JSON.parse(localStorage.getItem('englishgo_stats')||'{}');totalPoints=s.pts||0;totalCorrect=s.correct||0;totalSessions=s.sessions||0;streak=s.streak||0;updateStatsUI();}catch(e){}
+}
+function saveStats(){localStorage.setItem('englishgo_stats',JSON.stringify({pts:totalPoints,correct:totalCorrect,sessions:totalSessions,streak}));}
+function updateStatsUI(){
+  document.getElementById('totalScore').textContent=`⭐ ${totalPoints} pts`;
+  document.getElementById('statCorrect').textContent=totalCorrect;
+  document.getElementById('statSessions').textContent=totalSessions;
+  document.getElementById('statStreak').textContent=`${streak}🔥`;
+}
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('screen-'+id).classList.add('active');}
+function goHome(){showScreen('home');currentSection=null;renderSections();}
+function retrySection(){openSection(currentSection);}
+
+function buildCatTabs(){
+  document.getElementById('catTabs').innerHTML=CATEGORIES.map(c=>
+    `<div class="cat-tab ${c.id===activeCat?'active':''}" onclick="setCat('${c.id}')">${c.label}</div>`
+  ).join('');
+}
+function setCat(id){activeCat=id;buildCatTabs();renderSections();}
+function filterSections(){searchTerm=document.getElementById('searchInput').value.toLowerCase();renderSections();}
+function renderSections(){
+  const keys=Object.keys(DATA).filter(k=>{
+    const s=DATA[k];
+    return(activeCat==='all'||s.cat===activeCat)&&(!searchTerm||s.name.toLowerCase().includes(searchTerm));
+  });
+  document.getElementById('sectionList').innerHTML=keys.map(k=>{
+    const s=DATA[k];
+    return`<div class="section-card" style="--c1:${s.color}" onclick="openSection('${k}')">
+      <div class="sc-icon">${s.icon}</div>
+      <div class="sc-info"><div class="sc-name">${s.name}</div><div class="sc-meta">${s.cards.length} tarjetas</div></div>
+      <div class="sc-arrow">›</div></div>`;
+  }).join('')||'<div style="color:var(--muted);text-align:center;padding:30px 0">Sin resultados</div>';
+}
+
+function openSection(key){
+  currentSection=key;currentIdx=0;quizIdx=0;quizCorrect=0;currentMode='flash';
+  document.getElementById('secTitle').textContent=DATA[key].name;
+  document.getElementById('btnFlash').classList.add('active');
+  document.getElementById('btnQuiz').classList.remove('active');
+  document.getElementById('flashMode').style.display='';
+  document.getElementById('quizMode').style.display='none';
+  totalSessions++;updateStatsUI();saveStats();
+  renderFlash();showScreen('section');
+}
+function setMode(m){
+  currentMode=m;currentIdx=0;quizIdx=0;quizCorrect=0;
+  document.getElementById('btnFlash').classList.toggle('active',m==='flash');
+  document.getElementById('btnQuiz').classList.toggle('active',m==='quiz');
+  document.getElementById('flashMode').style.display=m==='flash'?'':'none';
+  document.getElementById('quizMode').style.display=m==='quiz'?'':'none';
+  if(m==='flash')renderFlash();
+  else{quizOrder=shuffle([...Array(DATA[currentSection].cards.length).keys()]);renderQuiz();}
+}
+function renderFlash(){
+  const cards=DATA[currentSection].cards,card=cards[currentIdx];
+  document.getElementById('flashcard').classList.remove('revealed');
+  document.getElementById('cardFront').textContent=card.q;
+  document.getElementById('cardAnswer').textContent=card.a;
+  document.getElementById('cardPhonetic').textContent=card.ph||'';
+  document.getElementById('cardExample').textContent=card.ex||'';
+  document.getElementById('cardCounter').textContent=`${currentIdx+1} / ${cards.length}`;
+  document.getElementById('prevBtn').disabled=currentIdx===0;
+  document.getElementById('nextBtn').textContent=currentIdx===cards.length-1?'✓ Fin':'Siguiente →';
+  updateProgress(currentIdx,cards.length);
+}
+function revealCard(){document.getElementById('flashcard').classList.add('revealed');}
+function nextCard(){const c=DATA[currentSection].cards;if(currentIdx<c.length-1){currentIdx++;renderFlash();}else goHome();}
+function prevCard(){if(currentIdx>0){currentIdx--;renderFlash();}}
+
+function renderQuiz(){
+  const cards=DATA[currentSection].cards;
+  if(quizIdx>=quizOrder.length){showResults();return;}
+  const idx=quizOrder[quizIdx],card=cards[idx];
+  document.getElementById('quizLabel').textContent=`Pregunta ${quizIdx+1} de ${cards.length}`;
+  document.getElementById('quizQ').textContent=card.q;
+  document.getElementById('quizSub').textContent=card.ph||'';
+  document.getElementById('quizFeedback').className='quiz-feedback';
+  document.getElementById('quizNext').style.display='none';
+  updateProgress(quizIdx,cards.length);
+  const correct=card.a;
+  const wrong=shuffle(cards.filter((_,i)=>i!==idx).map(c=>c.a)).slice(0,3);
+  const opts=shuffle([correct,...wrong]);
+  const letters=['A','B','C','D'];
+  document.getElementById('quizOptions').innerHTML=opts.map((opt,i)=>`
+    <button class="quiz-opt" data-val="${opt.replace(/"/g,'&quot;')}" onclick="checkAnswer(this,'${correct.replace(/'/g,"\\'")}')">
+      <span class="opt-letter">${letters[i]}</span>${opt}
+    </button>`).join('');
+}
+function checkAnswer(btn,correct){
+  document.querySelectorAll('.quiz-opt').forEach(b=>b.disabled=true);
+  const chosen=btn.getAttribute('data-val');
+  const fb=document.getElementById('quizFeedback');
+  if(chosen===correct){
+    btn.classList.add('correct');
+    fb.textContent='✅ ¡Correcto!';fb.className='quiz-feedback show ok';
+    quizCorrect++;totalCorrect++;totalPoints+=10;streak++;
+  }else{
+    btn.classList.add('wrong');
+    document.querySelectorAll('.quiz-opt').forEach(b=>{if(b.getAttribute('data-val')===correct)b.classList.add('correct');});
+    fb.textContent=`❌ Era: ${correct}`;fb.className='quiz-feedback show bad';streak=0;
+  }
+  updateStatsUI();saveStats();
+  document.getElementById('quizNext').style.display='';
+}
+function nextQuiz(){quizIdx++;renderQuiz();}
+function showResults(){
+  const total=DATA[currentSection].cards.length,pct=Math.round((quizCorrect/total)*100);
+  document.getElementById('resScore').textContent=`${quizCorrect}/${total}`;
+  let emoji='😅',label='Seguí practicando, vas a mejorar.';
+  if(pct>=90){emoji='🏆';label='¡Excelente! Dominás este tema.';}
+  else if(pct>=70){emoji='🎉';label='¡Muy bien! Casi perfecto.';}
+  else if(pct>=50){emoji='💪';label='Buen esfuerzo, seguí practicando.';}
+  document.getElementById('resEmoji').textContent=emoji;
+  document.getElementById('resLabel').textContent=label;
+  showScreen('results');
+}
+function updateProgress(idx,total){document.getElementById('progressFill').style.width=`${Math.round((idx/total)*100)}%`;}
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;document.getElementById('installBanner').classList.remove('hidden');});
+document.getElementById('installBtn').onclick=async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();const{outcome}=await deferredPrompt.userChoice;if(outcome==='accepted')document.getElementById('installBanner').classList.add('hidden');deferredPrompt=null;};
+window.addEventListener('appinstalled',()=>document.getElementById('installBanner').classList.add('hidden'));
+
+loadStats();buildCatTabs();renderSections();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
